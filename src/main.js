@@ -33,18 +33,27 @@ const goal=new THREE.Group();for(let x of [-4,4]){let p=new THREE.Mesh(new THREE
 const player=new THREE.Group();scene.add(player);player.position.set(0,0,7);
 function sphere(parent,r,material,pos){let m=new THREE.Mesh(new THREE.SphereGeometry(r,24,18),material);m.position.set(...pos);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 const jersey=mat(0xf7f7f2,.62),navy=mat(0x172535,.7),red=mat(0xd52b35,.55),shoeMat=mat(0x20252b,.5),sockMat=mat(0xe9edf0,.8),hairMat=mat(0x30231d,.9),eyeMat=mat(0x171717,.35);
-const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.43,.7,8,16),jersey);torso.position.y=1.48;torso.castShadow=true;player.add(torso);
+// Tronco anatômico: ombros largos, cintura mais estreita e peito com volume
+const torsoProfile=[new THREE.Vector2(.24,-.57),new THREE.Vector2(.31,-.49),new THREE.Vector2(.34,-.25),new THREE.Vector2(.39,.12),new THREE.Vector2(.48,.43),new THREE.Vector2(.43,.55),new THREE.Vector2(.29,.59),new THREE.Vector2(0,.59)];
+const torso=new THREE.Mesh(new THREE.LatheGeometry(torsoProfile,24),jersey);torso.position.y=1.48;torso.castShadow=true;torso.receiveShadow=true;player.add(torso);
+for(const s of [-1,1]){const shoulder=sphere(player,.235,jersey,[s*.43,1.79,0]);shoulder.scale.set(.9,.82,.9);}
 // Camisa com faixas esportivas frontais e laterais
 for(const x of [-.16,.16]){let stripe=new THREE.Mesh(new THREE.BoxGeometry(.085,.88,.035),x<0?red:navy);stripe.position.set(x,1.48,-.405);player.add(stripe)}
 let collar=new THREE.Mesh(new THREE.TorusGeometry(.19,.045,8,20),navy);collar.position.set(0,1.91,0);collar.rotation.x=Math.PI/2;player.add(collar);
 let neck=new THREE.Mesh(new THREE.CylinderGeometry(.13,.15,.22,12),skin);neck.position.y=2.02;player.add(neck);
-sphere(player,.36,skin,[0,2.37,0]);
-// Cabelo com volume e costeletas
-let hair=sphere(player,.365,hairMat,[0,2.54,.015]);hair.scale.set(1,.57,1.02);
-sphere(player,.15,hairMat,[0,2.68,-.12]).scale.set(1,.45,1);
-for(const s of [-1,1]){sphere(player,.075,skin,[s*.36,2.34,0]);sphere(player,.035,eyeMat,[s*.125,2.39,-.325]);}
-let nose=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),skin);nose.position.set(0,2.31,-.355);nose.scale.set(.8,1,.75);player.add(nose);
-let mouth=new THREE.Mesh(new THREE.BoxGeometry(.12,.025,.018),mat(0x713e37));mouth.position.set(0,2.22,-.34);player.add(mouth);
+const head=sphere(player,.34,skin,[0,2.37,0]);head.scale.set(.91,1.08,.91);
+// Cabelo modelado como uma cobertura arredondada, com franja e costeletas
+let hair=sphere(player,.355,hairMat,[0,2.57,.025]);hair.scale.set(1,.58,1.02);
+const fringe=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),hairMat);fringe.position.set(0,2.57,-.285);fringe.scale.set(1,.48,.42);player.add(fringe);
+for(const s of [-1,1]){
+ sphere(player,.075,skin,[s*.315,2.35,0]);
+ sphere(player,.067,white,[s*.125,2.405,-.292]);
+ sphere(player,.031,eyeMat,[s*.125,2.405,-.35]);
+ const brow=new THREE.Mesh(new THREE.BoxGeometry(.115,.027,.035),hairMat);brow.position.set(s*.125,2.49,-.31);brow.rotation.z=s*-.12;player.add(brow);
+}
+let nose=new THREE.Mesh(new THREE.SphereGeometry(.058,14,12),skin);nose.position.set(0,2.32,-.355);nose.scale.set(.78,1,.78);player.add(nose);
+const mouth=new THREE.Mesh(new THREE.BoxGeometry(.115,.018,.025),mat(0x713e37));mouth.position.set(0,2.215,-.329);player.add(mouth);
+const chin=sphere(player,.105,skin,[0,2.205,-.23]);chin.scale.set(1,.48,.65);
 const shorts=new THREE.Mesh(new THREE.BoxGeometry(.72,.38,.5),navy);shorts.position.y=.91;shorts.castShadow=true;player.add(shorts);
 const legs=[],arms=[];
 for(let s of [-1,1]){
