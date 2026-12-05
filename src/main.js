@@ -1,17 +1,29 @@
 import * as THREE from 'three';
 const canvas=document.querySelector('#world');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x91d9ef);scene.fog=new THREE.Fog(0x91d9ef,38,110);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc9df);scene.fog=new THREE.Fog(0x9bc9df,48,135);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,180);
-scene.add(new THREE.HemisphereLight(0xdaf5ff,0x557b3d,2));
-const sun=new THREE.DirectionalLight(0xfff3d4,2.5);sun.position.set(-12,24,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xe5f3ff,0x526344,1.65));
+const sun=new THREE.DirectionalLight(0xffedcf,3.0);sun.position.set(-18,28,14);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-24;sun.shadow.camera.right=24;sun.shadow.camera.top=28;sun.shadow.camera.bottom=-28;sun.shadow.bias=-0.00025;scene.add(sun);
 const mat=(c,r=.8)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
 const green=mat(0x62b94c),dark=mat(0x328347),wood=mat(0xa85d2a),gold=mat(0xffcf3f),white=mat(0xf7f4e9),skin=mat(0xd99b70);
 const obstacles=[],powers=[],coins=[];
-const floor=new THREE.Mesh(new THREE.BoxGeometry(28,1,115),green);floor.position.set(0,-.55,-47);floor.receiveShadow=true;scene.add(floor);
-const trail=new THREE.Mesh(new THREE.BoxGeometry(12,.04,112),mat(0x8bd16b));trail.position.set(0,-.02,-47);scene.add(trail);
-for(let i=0;i<27;i++){let z=8-i*4.1;for(let s of [-1,1]){let x=s*(9+Math.random()*1.8),tr=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,1.7,7),wood);tr.position.set(x,.35,z);tr.castShadow=true;scene.add(tr);let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.25,1),i%2?dark:green);crown.position.set(x,1.8,z);crown.castShadow=true;scene.add(crown)}}
+// Terreno amplo com textura procedural de grama, sem depender de imagens externas
+function makeGroundTexture(base,seed,count){const cv=document.createElement('canvas');cv.width=cv.height=256;const ctx=cv.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,256,256);let n=seed;for(let i=0;i<count;i++){n=(n*1664525+1013904223)>>>0;let x=n%256;n=(n*1664525+1013904223)>>>0;let y=n%256;n=(n*1664525+1013904223)>>>0;let a=.035+(n%100)/1000;ctx.fillStyle='rgba(20,55,18,'+a+')';ctx.fillRect(x,y,1+(n%3),1+(n%3));}const tex=new THREE.CanvasTexture(cv);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.colorSpace=THREE.SRGBColorSpace;return tex}
+const grassTex=makeGroundTexture('#65964b',927,2600);grassTex.repeat.set(7,18);
+const groundMat=new THREE.MeshStandardMaterial({map:grassTex,color:0xffffff,roughness:1});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(54,145),groundMat);floor.rotation.x=-Math.PI/2;floor.position.set(0,-.08,-44);floor.receiveShadow=true;scene.add(floor);
+const trailTex=makeGroundTexture('#8d805b',311,1900);trailTex.repeat.set(2,19);
+const trail=new THREE.Mesh(new THREE.PlaneGeometry(11.5,116),new THREE.MeshStandardMaterial({map:trailTex,color:0xffffff,roughness:1}));trail.rotation.x=-Math.PI/2;trail.position.set(0,-.035,-47);trail.receiveShadow=true;scene.add(trail);
+// Faixas de vegetação nas bordas da trilha
+for(let s of [-1,1]){let verge=new THREE.Mesh(new THREE.PlaneGeometry(.45,116),mat(0x477c3c));verge.rotation.x=-Math.PI/2;verge.position.set(s*5.85,-.025,-47);scene.add(verge)}
+// Árvores com troncos, galhos e copas em camadas
+for(let i=0;i<30;i++){let z=10-i*3.75;for(let s of [-1,1]){let x=s*(10+Math.random()*5),h=2.1+Math.random()*1.1;let tr=new THREE.Mesh(new THREE.CylinderGeometry(.13,.27,h,9),wood);tr.position.set(x,h/2-.02,z);tr.castShadow=true;tr.receiveShadow=true;scene.add(tr);for(let b=0;b<2;b++){let branch=new THREE.Mesh(new THREE.CylinderGeometry(.055,.1,.9,7),wood);branch.position.set(x+(b?-.38:.38),h*.68,z);branch.rotation.z=b?-.65:.65;branch.rotation.x=.25;scene.add(branch)}for(let layer=0;layer<3;layer++){let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.05-layer*.12,2),layer===1?dark:green);crown.position.set(x+(layer-1)*.16,h+layer*.55,z);crown.scale.set(1.15,.9,1.05);crown.castShadow=true;crown.receiveShadow=true;scene.add(crown)}}}
+// Arbustos, pedras e pequenos tufos para quebrar a repetição do cenário
+for(let i=0;i<58;i++){let s=i%2?1:-1,x=s*(7+Math.random()*8),z=7-Math.random()*112;if(i%3===0){let rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+Math.random()*.35,0),mat(0x77796f));rock.position.set(x,.18,z);rock.rotation.set(Math.random(),Math.random(),Math.random());rock.castShadow=true;scene.add(rock)}else{let bush=new THREE.Group();for(let j=0;j<4;j++){let leaf=new THREE.Mesh(new THREE.IcosahedronGeometry(.38+Math.random()*.2,1),j%2?dark:green);leaf.position.set((Math.random()-.5)*.65,.35+Math.random()*.25,(Math.random()-.5)*.55);leaf.castShadow=true;bush.add(leaf)}bush.position.set(x,0,z);scene.add(bush)}}
+// Morros suaves no horizonte
+for(let s of [-1,1])for(let i=0;i<4;i++){let hill=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),mat(i%2?0x668d69:0x789b78));hill.scale.set(13+i*2,4+i*.8,9);hill.position.set(s*(24+i*4),-1.2,-78-i*16);scene.add(hill)}
 function obstacle(x,z,crate=false){let m;if(crate){m=new THREE.Group();let b=new THREE.Mesh(new THREE.BoxGeometry(1.35,1.35,1.35),wood);b.castShadow=true;m.add(b);for(let a of [-1,1]){let bar=new THREE.Mesh(new THREE.BoxGeometry(1.45,.12,.12),gold);bar.position.set(0,a*.34,.69);bar.rotation.z=a*.78;m.add(bar)}m.position.set(x,.72,z)}else{m=new THREE.Mesh(new THREE.BoxGeometry(1.3,1.3,1.3),wood);m.position.set(x,.65,z)}scene.add(m);obstacles.push({mesh:m,half:new THREE.Vector3(.8,.8,.8),crate,alive:true})}
 for(let i=0;i<8;i++){obstacle(-3.5,-8-i*10);obstacle(3.5,-13-i*10,true)}
 function power(x,z,type,color){let g=new THREE.Group(),cube=new THREE.Mesh(new THREE.BoxGeometry(1.35,1.35,1.35),mat(color,.4));cube.castShadow=true;g.add(cube);let mark=new THREE.Mesh(new THREE.BoxGeometry(.55,.55,.12),white);mark.position.z=.69;g.add(mark);g.position.set(x,2.1,z);scene.add(g);powers.push({mesh:g,type,used:false})}
